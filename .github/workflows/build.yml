@@ -7,7 +7,7 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -15,9 +15,6 @@ jobs:
         run: |
           unzip -q "*.zip"
           cp google-services.json raveapk/google-services.json
-          sed -i 's|^  google_mobile_ads:.*|  google_mobile_ads: 5.3.1|' raveapk/pubspec.yaml
-        
-         
 
       - uses: actions/setup-java@v4
         with:
@@ -31,6 +28,38 @@ jobs:
       - name: Preparar Android
         working-directory: raveapk
         run: python3 tools/prepare_android.py
+
+      - name: Forzar Android 36 en los plugins
+        working-directory: raveapk
+        run: |
+          if [ -f android/build.gradle.kts ]; then
+            cat > fix.txt <<'EOF'
+          subprojects {
+              afterEvaluate {
+                  extensions.findByName("android")?.let { a ->
+                      try {
+                          a.javaClass.getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType).invoke(a, 36)
+                      } catch (e: Exception) {
+                      }
+                  }
+              }
+          }
+          EOF
+            cat fix.txt android/build.gradle.kts > tmp.kts
+            mv tmp.kts android/build.gradle.kts
+          else
+            cat > fix.txt <<'EOF'
+          subprojects {
+              afterEvaluate { p ->
+                  if (p.hasProperty('android')) {
+                      p.android.compileSdkVersion 36
+                  }
+              }
+          }
+          EOF
+            cat fix.txt android/build.gradle > tmp.gradle
+            mv tmp.gradle android/build.gradle
+          fi
 
       - name: Descargar paquetes
         working-directory: raveapk
