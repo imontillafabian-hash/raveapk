@@ -1,0 +1,48 @@
+name: Compilar RaveApk
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descomprimir el proyecto
+        run: |
+          unzip -q raveapk.zip
+          cp google-services.json raveapk/google-services.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Preparar Android
+        working-directory: raveapk
+        run: python3 tools/prepare_android.py
+
+      - name: Descargar paquetes
+        working-directory: raveapk
+        run: flutter pub get
+
+      - name: Icono de la app
+        working-directory: raveapk
+        run: dart run flutter_launcher_icons
+
+      - name: Compilar el APK
+        working-directory: raveapk
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaveApk
+          path: raveapk/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
