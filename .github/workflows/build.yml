@@ -15,6 +15,9 @@ jobs:
         run: |
           unzip -q raveapk.zip
           cp google-services.json raveapk/google-services.json
+          sed -i 's|^  google_mobile_ads:.*|  google_mobile_ads: 5.3.1|' raveapk/pubspec.yaml
+        
+         
 
       - uses: actions/setup-java@v4
         with:
